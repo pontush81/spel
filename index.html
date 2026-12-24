@@ -1286,7 +1286,7 @@
   /* ---- Kopplingar ---- */
   document.querySelectorAll(".menu-card").forEach((btn) =>
     btn.addEventListener("click", () => {
-      if (["song","hits"].includes(btn.dataset.game)) openSongHub(btn.dataset.game);
+      if (["song","hits","flag"].includes(btn.dataset.game)) openSongHub(btn.dataset.game);
       else openGame(btn.dataset.game);
     }));
 
@@ -1294,7 +1294,7 @@
     hubKey = key;
     $("songHub").querySelector(".game-title").textContent = MODES[key].title;
     const songs = new Set(MODES[key].base.map(q=>q[1])).size;
-    $("hubSoloSub").textContent = songs + " låtar";
+    $("hubSoloSub").textContent = songs + (key === "flag" ? " länder" : " frågor");
     $("menu").classList.add("hidden");
     $("songHub").classList.remove("hidden");
   }
@@ -1466,10 +1466,10 @@
       '<div class="mp-field"><label>Ditt namn</label><input class="mp-input" id="mpNick" maxlength="16" placeholder="Smeknamn" value="' + mpEsc(MP.nick) + '"></div>' +
       '<div class="mp-field"><label>Antal frågor</label><div class="mp-seg" id="mpQCount">' +
         '<button data-n="5">5</button><button data-n="10" class="on">10</button><button data-n="15">15</button></div></div>' +
-      '<details class="mp-adv"><summary>' + (hubKey === "hits" ? "Kategorier" : "Album") + '&nbsp; <b id="mpAlbumSummary"></b> <span class="mp-advhint">tryck för att begränsa (valfritt)</span></summary>' +
+      '<details class="mp-adv"><summary>' + (hubKey === "flag" ? "Världsdelar" : hubKey === "hits" ? "Kategorier" : "Album") + '&nbsp; <b id="mpAlbumSummary"></b> <span class="mp-advhint">tryck för att begränsa (valfritt)</span></summary>' +
         '<div class="mp-seg"><button type="button" id="mpAllOn">Alla</button><button type="button" id="mpAllOff">Inga</button></div>' +
         '<div class="mp-albums" id="mpAlbums">' +
-          MODES[hubKey].albums.map((a) => '<label><input type="checkbox" value="' + mpEsc(a) + '" checked> ' + mpEsc(a) + '</label>').join("") +
+          (hubKey === "flag" ? REGIONS.filter(x=>x!=="Alla") : MODES[hubKey].albums).map((a) => '<label><input type="checkbox" value="' + mpEsc(a) + '" checked> ' + mpEsc(a) + '</label>').join("") +
         '</div></details>' +
       '<button class="action btn-next" id="mpGo">Skapa spel →</button><p class="mp-status" id="mpErr"></p>';
     let qcount = 10;
@@ -1478,7 +1478,7 @@
       b.classList.add("on"); qcount = parseInt(b.dataset.n, 10);
     });
     const updAlbums = () => {
-      const total = MODES[hubKey].albums.length;
+      const total = (hubKey === "flag" ? REGIONS.filter(x=>x!=="Alla") : MODES[hubKey].albums).length;
       const n = $("mpAlbums").querySelectorAll("input:checked").length;
       $("mpAlbumSummary").textContent = n === total ? "alla " + total : n + " av " + total;
     };
@@ -1489,9 +1489,9 @@
     $("mpGo").onclick = () => {
       const nick = $("mpNick").value.trim() || "Värd";
       const sel = [...$("mpAlbums").querySelectorAll("input:checked")].map((c) => c.value);
-      if (sel.length === 0) { $("mpErr").textContent = hubKey === "hits" ? "Välj minst en kategori." : "Välj minst ett album."; return; }
+      if (sel.length === 0) { $("mpErr").textContent = hubKey === "flag" ? "Välj minst en världsdel." : hubKey === "hits" ? "Välj minst en kategori." : "Välj minst ett album."; return; }
       MP.nick = nick; LS.set("wq_nick", nick);
-      MP.settings = { albums: new Set(sel), num: qcount, hits: hubKey === "hits" };
+      MP.settings = { albums: new Set(sel), num: qcount, hits: hubKey === "hits", flags: hubKey === "flag" };
       mpConnect(mpNewPin(), "host");
     };
   }
@@ -1599,7 +1599,7 @@
   function mpLink() { return location.origin + location.pathname + "#join=" + MP.pin; }
   function mpShareLink(btn) {
     const url = mpLink();
-    if (navigator.share) navigator.share({ title: MODES[hubKey].title, text: "Gå med i mitt musikquiz! Kod " + MP.pin, url }).catch(() => {});
+    if (navigator.share) navigator.share({ title: MODES[hubKey].title, text: "Gå med i mitt quiz! Kod " + MP.pin, url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { btn.textContent = "✓ Länk kopierad"; setTimeout(() => { btn.textContent = "🔗 Dela länk"; }, 2000); }).catch(() => {});
   }
 
@@ -1620,6 +1620,14 @@
   }
   function hostBuildQuestions() {
     const { albums, num } = MP.settings;
+    if (MP.settings.flags) {
+      const countries = COUNTRIES.filter(c=>albums.has(c[3]));
+      return shuffle(countries).slice(0,num).map(c=>{
+        const near=shuffle(COUNTRIES.filter(x=>x[3]===c[3] && x[1]!==c[1]).map(x=>x[1])).slice(0,3);
+        const other=shuffle(COUNTRIES.filter(x=>x[1]!==c[1] && !near.includes(x[1])).map(x=>x[1]));
+        return {kind:"flag",quote:flagEmoji(c[0]),correct:c[1],options:shuffle([c[1],...near,...other.slice(0,3-near.length)])};
+      });
+    }
     const pool = [];
     QUOTES.forEach((q, i) => { if (albums.has(q[2]) && (!MP.settings.hits || HIT_PLAYABLE.includes(q))) pool.push(i); });
     const poolTitles = [...new Set(pool.map((i) => QUOTES[i][1]))];
@@ -1728,8 +1736,8 @@
     mpBody().innerHTML =
       '<p class="mp-status">Fråga ' + (g.current_index + 1) + ' av ' + g.total + '</p>' +
       '<div class="mp-timer"><div id="mpTimerBar"></div></div>' +
-      '<div class="card"><div class="mp-q">' + mpEsc(quote) + '</div>' +
-      '<div class="choices" id="mpChoices"></div><p class="mp-status" id="mpQStatus">Välj rätt låt!</p></div><div id="mpBoard"></div>';
+      '<div class="card"><div class="' + (q?.kind === "flag" ? "face-flag" : "mp-q") + '">' + mpEsc(quote) + '</div>' +
+      '<div class="choices" id="mpChoices"></div><p class="mp-status" id="mpQStatus">' + (q?.kind === "flag" ? "Välj rätt land!" : "Välj rätt svar!") + '</p></div><div id="mpBoard"></div>';
     const box = $("mpChoices");
     opts.forEach((t, i) => { const b = document.createElement("button"); b.className = "choice"; b.textContent = t; b.onclick = () => mpAnswer(i, b); box.appendChild(b); });
     const total = MP.TIMER * 1000;
@@ -1758,7 +1766,7 @@
     const gainTxt = (MP.answered && gain !== null) ? ' <span class="mp-gain' + (gain > 0 ? " pos" : "") + '">+' + gain + ' p</span>' : "";
     mpBody().innerHTML =
       '<p class="mp-status">Fråga ' + (g.current_index + 1) + ' av ' + g.total + '</p>' +
-      '<div class="card"><div class="mp-q">' + mpEsc(quote) + '</div><div class="choices answered" id="mpChoices"></div>' +
+      '<div class="card"><div class="' + (q?.kind === "flag" ? "face-flag" : "mp-q") + '">' + mpEsc(quote) + '</div><div class="choices answered" id="mpChoices"></div>' +
       '<p class="mp-status" id="mpQStatus">Rätt svar: <b>' + mpEsc(correct || "") + '</b>' + gainTxt + '</p></div><div id="mpBoard"></div>';
     const box = $("mpChoices");
     (q ? q.options : []).forEach((t, i) => {
