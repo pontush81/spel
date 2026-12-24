@@ -968,7 +968,7 @@
       render();
       return;
     }
-    deck = shuffle(pool);
+    deck = M === MODES.hits ? mixedHits(pool,pool.length).reverse() : shuffle(pool);
     roundSize = deck.length;
     stats = { right: 0, wrong: 0 };
     streak = 0; roundBestStreak = 0;
@@ -1604,12 +1604,26 @@
   }
 
   /* ---- Host-auktoritet (skriver tillstånd till DB) ---- */
+  function mixedHits(pool, size, get = x => x) {
+    const lyrics = shuffle(pool.filter(x => get(x)[0].startsWith("Låttext:")));
+    const artists = shuffle(pool.filter(x => get(x)[3] === "Artistfråga"));
+    const facts = shuffle(pool.filter(x => !get(x)[0].startsWith("Låttext:") && get(x)[3] !== "Artistfråga"));
+    const result = [];
+    const pattern = [lyrics,facts,artists,facts,lyrics,artists,facts,lyrics,artists,facts];
+    for(let i=0;i<size;i++){
+      const preferred=pattern[i%pattern.length];
+      const bucket=preferred.length?preferred:[facts,artists,lyrics].find(a=>a.length);
+      if(!bucket)break;
+      result.push(bucket.pop());
+    }
+    return result;
+  }
   function hostBuildQuestions() {
     const { albums, num } = MP.settings;
     const pool = [];
     QUOTES.forEach((q, i) => { if (albums.has(q[2]) && (!MP.settings.hits || HIT_PLAYABLE.includes(q))) pool.push(i); });
     const poolTitles = [...new Set(pool.map((i) => QUOTES[i][1]))];
-    const pick = shuffle(pool).slice(0, Math.min(num, pool.length));
+    const pick = MP.settings.hits ? shuffle(mixedHits(pool, Math.min(num,pool.length), i=>QUOTES[i])) : shuffle(pool).slice(0, Math.min(num, pool.length));
     return pick.map((qIdx) => {
       const correct = QUOTES[qIdx][1];
       let others = shuffle((MP.settings.hits ? [...new Set(HIT_PLAYABLE.filter(q=>q[2]===QUOTES[qIdx][2] && (q[3]==='Artistfråga')===(QUOTES[qIdx][3]==='Artistfråga')).map(q=>q[1]))] : poolTitles).filter(t=>t!==correct)).slice(0,3);
