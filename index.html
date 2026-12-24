@@ -960,8 +960,8 @@
       $("faceBtn").style.pointerEvents = "";
       $("face").innerHTML = `<div class="face-flag">🎵</div>`;
       $("card").classList.add("done"); $("card").classList.remove("revealed");
-      $("ansTitle").textContent = "Inga album valda";
-      $("ansSub").innerHTML = "Kryssa i minst ett album för att spela.";
+      $("ansTitle").textContent = M === MODES.hits ? "Inga kategorier valda" : "Inga album valda";
+      $("ansSub").textContent = M === MODES.hits ? "Välj minst en kategori." : "Kryssa i minst ett album för att spela.";
       $("answer").classList.add("show"); $("verdict").classList.remove("show");
       updateStreakBar();
       render();
@@ -1369,22 +1369,31 @@
     return crypto.randomUUID ? crypto.randomUUID() : "p" + Math.random().toString(36).slice(2) + Math.floor(Math.random() * 1e6).toString(36);
   }
   function mpLoadLib() {
-    if (window.supabase && window.supabase.createClient) return Promise.resolve();
+    if (window.supabase?.createClient) return Promise.resolve();
     if (MP.libLoading) return MP.libLoading;
     MP.libLoading = new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-      s.onload = res; s.onerror = () => rej(new Error("cdn"));
-      document.head.appendChild(s);
-    });
+      const script = document.createElement("script");
+      const timer = setTimeout(() => { script.remove(); rej(new Error("Biblioteket svarar inte")); }, 10000);
+      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      script.onload = () => { clearTimeout(timer); res(); };
+      script.onerror = () => { clearTimeout(timer); script.remove(); rej(new Error("Biblioteket kunde inte laddas")); };
+      document.head.appendChild(script);
+    }).catch(e => { MP.libLoading = null; throw e; });
     return MP.libLoading;
   }
-
-  /* ---- DB-hjälpare ---- */
-  async function gGet() { const { data } = await MP.sb.from("games").select().eq("pin", MP.pin).maybeSingle(); return data; }
-  async function gSet(patch) { patch.updated_at = nowISO(); await MP.sb.from("games").update(patch).eq("pin", MP.pin); }
-  async function pList() { const { data } = await MP.sb.from("players").select().eq("game_pin", MP.pin); return data || []; }
-  async function pUpsert(patch) { await MP.sb.from("players").upsert(Object.assign({ game_pin: MP.pin, player_id: MP.me }, patch), { onConflict: "game_pin,player_id" }); }
+  async function mpChecked(query) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const {data,error} = await query.abortSignal(controller.signal);
+      if (error) throw new Error(error.message || "Databasfel");
+      return data;
+    } finally { clearTimeout(timer); }
+  }
+  async function gGet() { return mpChecked(MP.sb.from("games").select().eq("pin", MP.pin).maybeSingle()); }
+  async function gSet(patch) { patch.updated_at = nowISO(); await mpChecked(MP.sb.from("games").update(patch).eq("pin", MP.pin)); }
+  async function pList() { return (await mpChecked(MP.sb.from("players").select().eq("game_pin", MP.pin))) || []; }
+  async function pUpsert(patch) { await mpChecked(MP.sb.from("players").upsert(Object.assign({ game_pin: MP.pin, player_id: MP.me }, patch), { onConflict: "game_pin,player_id" })); }
 
   /* ---- Skärm vaken + räddningsknapp ---- */
   async function mpAcquireWake() {
@@ -1424,6 +1433,7 @@
     mpRenderMenu();
   }
   function mpLeave() {
+    MP.connectAttempt = null;
     try { if (MP.sb && MP.pin && MP.me) MP.sb.from("players").delete().eq("game_pin", MP.pin).eq("player_id", MP.me); } catch (e) {}
     try { if (MP.ch) MP.sb.removeChannel(MP.ch); } catch (e) {}
     if (MP.timer) { clearTimeout(MP.timer); MP.timer = null; }
@@ -1478,7 +1488,7 @@
     $("mpGo").onclick = () => {
       const nick = $("mpNick").value.trim() || "Värd";
       const sel = [...$("mpAlbums").querySelectorAll("input:checked")].map((c) => c.value);
-      if (sel.length === 0) { $("mpErr").textContent = "Välj minst ett album."; return; }
+      if (sel.length === 0) { $("mpErr").textContent = hubKey === "hits" ? "Välj minst en kategori." : "Välj minst ett album."; return; }
       MP.nick = nick; LS.set("wq_nick", nick);
       MP.settings = { albums: new Set(sel), num: qcount, hits: hubKey === "hits" };
       mpConnect(mpNewPin(), "host");
@@ -1503,31 +1513,32 @@
 
   /* ---- Anslutning ---- */
   async function mpConnect(pin, role) {
+    const attempt = Symbol();
+    MP.connectAttempt = attempt;
     mpBody().innerHTML = '<p class="mp-status">Ansluter…</p>';
-    try { await mpLoadLib(); }
-    catch (e) { mpBody().innerHTML = '<p class="mp-status">Kunde inte ladda realtidsbiblioteket. Kolla nätet och försök igen.</p>'; return; }
-    MP.role = role; MP.pin = pin; MP.me = mpPlayerId(); MP.renderedKey = null;
-    MP.sb = MP.sb || window.supabase.createClient(MP.URL, MP.KEY);
     try {
+      await mpLoadLib();
+      if (MP.connectAttempt !== attempt) return;
+      MP.role = role; MP.pin = pin; MP.me = mpPlayerId(); MP.renderedKey = null;
+      MP.sb = MP.sb || window.supabase.createClient(MP.URL, MP.KEY);
       if (role === "host") {
-        await MP.sb.from("games").upsert({ pin, host_id: MP.me, status: "lobby", total: MP.settings.num, timer_sec: MP.TIMER, current_index: -1, questions: [], board: [], gains: {} }, { onConflict: "pin" });
-      } else {
-        const g = await gGet();
-        if (!g) { mpBody().innerHTML = '<p class="mp-status">Hittade inget spel med den koden. Kolla koden och försök igen.</p>'; return; }
-      }
+        await mpChecked(MP.sb.from("games").upsert({ pin, host_id: MP.me, status: "lobby", total: MP.settings.num, timer_sec: MP.TIMER, current_index: -1, questions: [], board: [], gains: {} }, { onConflict: "pin" }));
+      } else if (!(await gGet())) throw new Error("Hittade inget spel med den koden.");
+      if (MP.connectAttempt !== attempt) return;
       await pUpsert({ name: MP.nick, is_host: role === "host", score: 0, last_seen: nowISO() });
+      MP.game = await gGet();
+      MP.players = await pList();
+      if (MP.connectAttempt !== attempt) return;
+      if (!MP.game) throw new Error("Spelet kunde inte läsas från databasen.");
+      mpSubscribe(pin);
+      mpAcquireWake();
+      renderFromGame();
     } catch (e) {
-      mpBody().innerHTML = '<p class="mp-status">Kunde inte ansluta. Försök igen.</p>'; return;
+      if (MP.connectAttempt !== attempt) return;
+      mpBody().innerHTML = '<p class="mp-status">Kunde inte ansluta: ' + mpEsc(e.message || "Okänt fel") + '</p><button class="action btn-next" id="mpRetry">Försök igen</button><button class="action btn-ghost" id="mpReturn">Tillbaka</button>';
+      $("mpRetry").onclick = () => mpConnect(pin, role);
+      $("mpReturn").onclick = () => { mpLeave(); mpRenderMenu(); };
     }
-    mpSubscribe(pin);
-    MP.game = await gGet();
-    MP.players = await pList();
-    mpAcquireWake();
-    if (role === "host" && MP.game && MP.game.status !== "lobby" && MP.game.status !== "finished") {
-      MP.questions = MP.game.questions || [];
-      hostResume();
-    }
-    renderFromGame();
   }
 
   function mpSubscribe(pin) {
@@ -1587,7 +1598,7 @@
   function mpLink() { return location.origin + location.pathname + "#join=" + MP.pin; }
   function mpShareLink(btn) {
     const url = mpLink();
-    if (navigator.share) navigator.share({ title: "Winnerbäck-quiz", text: "Gå med i mitt Winnerbäck-quiz! Kod " + MP.pin, url }).catch(() => {});
+    if (navigator.share) navigator.share({ title: MODES[hubKey].title, text: "Gå med i mitt musikquiz! Kod " + MP.pin, url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { btn.textContent = "✓ Länk kopierad"; setTimeout(() => { btn.textContent = "🔗 Dela länk"; }, 2000); }).catch(() => {});
   }
 
