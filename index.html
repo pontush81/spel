@@ -1442,6 +1442,7 @@
   }
   function mpLeave() {
     MP.connectAttempt = null;
+    clearInterval(MP.watchdog); MP.watchdog = null;
     try { if (MP.sb && MP.pin && MP.me) MP.sb.from("players").delete().eq("game_pin", MP.pin).eq("player_id", MP.me); } catch (e) {}
     try { if (MP.ch) MP.sb.removeChannel(MP.ch); } catch (e) {}
     if (MP.timer) { clearTimeout(MP.timer); MP.timer = null; }
@@ -1559,15 +1560,20 @@
       else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { if (MP.ch) setTimeout(mpResync, 1500); }
     });
     MP.ch = ch;
+    clearInterval(MP.watchdog); MP.watchdog = setInterval(mpResync, 2500);
   }
 
   async function mpResync() {
-    if (!MP.ch || !MP.pin || !MP.sb) return;
+    if (!MP.ch || !MP.pin || !MP.sb || MP.syncing || MP.transitioning) return;
+    const pin = MP.pin; MP.syncing = true;
     try {
-      MP.game = await gGet(); MP.players = await pList();
+      const g = await gGet(); if (!g || MP.pin !== pin || MP.transitioning) return;
+      MP.game = g;
+      if (g.questions?.length) MP.questions = g.questions;
       renderFromGame();
-      if (MP.role === "host") hostResume();
-    } catch (e) {}
+      if (MP.role === "host" && !MP.timer) hostResume();
+      MP.players = await pList(); if (MP.phase === "lobby") mpRenderRoster();
+    } catch (e) { console.error("Quiz sync", e); } finally { MP.syncing = false; }
   }
 
   function renderFromGame() {
@@ -1649,7 +1655,7 @@
       return { qIdx, quote: QUOTES[qIdx][0], correct, options: shuffle([correct, ...(Array.isArray(QUOTES[qIdx][3]) ? QUOTES[qIdx][3] : others)]) };
     });
   }
-  function hostArm(endsMs, fn) { if (MP.timer) clearTimeout(MP.timer); MP.timer = setTimeout(fn, Math.max(0, endsMs - Date.now())); }
+  function hostArm(endsMs, fn) { if (MP.timer) clearTimeout(MP.timer); MP.timer = setTimeout(async () => { MP.timer = null; if (MP.transitioning || MP.role !== "host") return; MP.transitioning = true; try { await fn(); } catch(e) { console.error("Quiz transition", e); } finally { MP.transitioning = false; } }, Math.max(0, endsMs - Date.now())); }
   async function hostStart() {
     MP.questions = hostBuildQuestions();
     await gSet({ questions: MP.questions, total: MP.questions.length, current_index: -1 });
@@ -1674,15 +1680,15 @@
     if (MP.players.length && MP.answeredIds.size >= MP.players.length) hostArm(Date.now() + 300, () => hostToReveal(MP.game.current_index));
   }
   async function hostToReveal(idx) {
-    if (!MP.game || MP.game.status === "reveal") return;
+    if (!MP.game || MP.game.status !== "question" || MP.game.current_index !== idx) return;
     const q = MP.questions[idx]; if (!q) return;
     const correct = q.correct ?? QUOTES[q.qIdx]?.[1];
     const limit = MP.TIMER * 1000;
-    const ansRes = await MP.sb.from("answers").select().eq("game_pin", MP.pin).eq("question_index", idx);
+    const answers = await mpChecked(MP.sb.from("answers").select().eq("game_pin", MP.pin).eq("question_index", idx));
     const players = await pList();
     const scoreById = {}; players.forEach((p) => scoreById[p.player_id] = p.score);
     const gains = {};
-    for (const a of (ansRes.data || [])) {
+    for (const a of (answers || [])) {
       let pts = 0;
       if (q.options[a.choice_index] === correct) pts = Math.round(1000 * (1 - Math.min(a.ms, limit) / limit));
       gains[a.player_id] = pts;
@@ -1694,9 +1700,10 @@
     const board = players.map((p) => ({ id: p.player_id, name: p.name, score: scoreById[p.player_id] || 0 })).sort((a, b) => b.score - a.score || String(a.name).localeCompare(b.name));
     const ends = Date.now() + MP.REVEAL_MS;
     await gSet({ status: "reveal", gains, board, phase_ends_at: new Date(ends).toISOString() });
-    hostArm(ends, () => { (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish(); });
+    hostArm(ends, () => (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish());
   }
   async function hostFinish() {
+    if (!MP.game || MP.game.current_index + 1 < MP.game.total) throw new Error("Spelet har frågor kvar");
     const players = await pList();
     const board = players.map((p) => ({ id: p.player_id, name: p.name, score: p.score })).sort((a, b) => b.score - a.score || String(a.name).localeCompare(b.name));
     await gSet({ status: "finished", board, phase_ends_at: null });
@@ -1712,7 +1719,7 @@
     const ends = MP.game.phase_ends_at ? new Date(MP.game.phase_ends_at).getTime() : Date.now();
     if (MP.game.status === "countdown") hostArm(ends, () => hostToQuestion(idx));
     else if (MP.game.status === "question") hostArm(ends, () => hostToReveal(idx));
-    else if (MP.game.status === "reveal") hostArm(ends, () => { (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish(); });
+    else if (MP.game.status === "reveal") hostArm(ends, () => (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish());
   }
 
   /* ---- Klient-rendering ---- */
