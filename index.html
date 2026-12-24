@@ -1417,17 +1417,13 @@
   function mpHostControls() {
     if (MP.role !== "host") return;
     const b = document.createElement("button");
-    b.className = "action btn-ghost"; b.textContent = "⏭ Nästa (om det hänger)";
+    b.className = "action btn-ghost"; b.textContent = "↻ Synka spelet (utan att hoppa över frågor)";
     b.onclick = hostForceNext;
     mpBody().appendChild(b);
   }
-  function hostForceNext() {
-    if (MP.role !== "host" || !MP.game) return;
-    if (MP.timer) { clearTimeout(MP.timer); MP.timer = null; }
-    const idx = MP.game.current_index;
-    if (MP.game.status === "question") hostToReveal(idx);
-    else if (MP.game.status === "countdown") hostToQuestion(idx);
-    else if (MP.game.status === "reveal") { (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish(); }
+  async function hostForceNext() {
+    if (MP.role !== "host" || !MP.game || MP.transitioning) return;
+    MP.renderedKey = null; await mpResync(); renderFromGame();
   }
 
   /* ---- Navigation ---- */
@@ -1552,7 +1548,7 @@
 
   function mpSubscribe(pin) {
     const ch = MP.sb.channel("wq:" + pin);
-    ch.on("postgres_changes", { event: "*", schema: "public", table: "games", filter: "pin=eq." + pin }, (p) => { MP.game = p.new; renderFromGame(); });
+    ch.on("postgres_changes", { event: "*", schema: "public", table: "games", filter: "pin=eq." + pin }, (p) => { if (!p.new?.status) return; if (MP.game?.updated_at && p.new.updated_at && Date.parse(p.new.updated_at) < Date.parse(MP.game.updated_at)) return; MP.game = p.new; renderFromGame(); });
     ch.on("postgres_changes", { event: "*", schema: "public", table: "players", filter: "game_pin=eq." + pin }, async () => { MP.players = await pList(); if (MP.phase === "lobby") mpRenderRoster(); });
     if (MP.role === "host") ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "answers", filter: "game_pin=eq." + pin }, (p) => hostOnAnswer(p.new));
     ch.subscribe((status) => {
@@ -1568,6 +1564,7 @@
     const pin = MP.pin; MP.syncing = true;
     try {
       const g = await gGet(); if (!g || MP.pin !== pin || MP.transitioning) return;
+      if (MP.game?.updated_at && g.updated_at && Date.parse(g.updated_at) < Date.parse(MP.game.updated_at)) return;
       MP.game = g;
       if (g.questions?.length) MP.questions = g.questions;
       renderFromGame();
@@ -1580,13 +1577,15 @@
     const g = MP.game; if (!g) return;
     const key = g.status + ":" + g.current_index;
     if (key === MP.renderedKey) { if (g.status === "lobby") mpRenderRoster(); return; }
-    MP.renderedKey = key;
     MP.phase = g.status;
+    try {
     if (g.status === "lobby") mpRenderLobby();
     else if (g.status === "countdown") mpRenderCountdown(g);
     else if (g.status === "question") mpRenderQuestion(g);
     else if (g.status === "reveal") mpRenderReveal(g);
     else if (g.status === "finished") mpRenderFinished(g);
+    MP.renderedKey = key;
+    } catch(e) { MP.renderedKey = null; console.error("Quiz render", e); }
   }
 
   /* ---- Lobby ---- */
