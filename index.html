@@ -1556,19 +1556,21 @@
       else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { if (MP.ch) setTimeout(mpResync, 1500); }
     });
     MP.ch = ch;
-    clearInterval(MP.watchdog); MP.watchdog = setInterval(mpResync, 2500);
+    clearInterval(MP.watchdog); MP.watchdog = setInterval(mpResync, 1000);
   }
 
   async function mpResync() {
     if (!MP.ch || !MP.pin || !MP.sb || MP.syncing || MP.transitioning) return;
     const pin = MP.pin; MP.syncing = true;
     try {
-      const g = await gGet(); if (!g || MP.pin !== pin || MP.transitioning) return;
+      let g = await gGet(); if (!g || MP.pin !== pin || MP.transitioning) return;
+      if (["countdown","question","reveal"].includes(g.status) && Date.parse(g.phase_ends_at)<=Date.now()+500) { const next=await mpChecked(MP.sb.rpc("quiz_tick",{p_pin:pin})); if(next?.status) g=next; }
+      if(MP.pin!==pin) return;
       if (MP.game?.updated_at && g.updated_at && Date.parse(g.updated_at) < Date.parse(MP.game.updated_at)) return;
       MP.game = g;
       if (g.questions?.length) MP.questions = g.questions;
       renderFromGame();
-      if (MP.role === "host" && !MP.timer) hostResume();
+
       MP.players = await pList(); if (MP.phase === "lobby") mpRenderRoster();
     } catch (e) { console.error("Quiz sync", e); } finally { MP.syncing = false; }
   }
@@ -1654,71 +1656,20 @@
       return { qIdx, quote: QUOTES[qIdx][0], correct, options: shuffle([correct, ...(Array.isArray(QUOTES[qIdx][3]) ? QUOTES[qIdx][3] : others)]) };
     });
   }
-  function hostArm(endsMs, fn) { if (MP.timer) clearTimeout(MP.timer); MP.timer = setTimeout(async () => { MP.timer = null; if (MP.transitioning || MP.role !== "host") return; MP.transitioning = true; try { await fn(); } catch(e) { console.error("Quiz transition", e); } finally { MP.transitioning = false; } }, Math.max(0, endsMs - Date.now())); }
   async function hostStart() {
-    MP.questions = hostBuildQuestions();
-    await gSet({ questions: MP.questions, total: MP.questions.length, current_index: -1 });
-    hostToCountdown(0);
+    if (MP.transitioning) return;
+    MP.transitioning = true;
+    try {
+      const questions = hostBuildQuestions();
+      if (questions.length !== MP.settings.num) throw new Error("För få frågor i urvalet");
+      await gSet({questions,total:questions.length,current_index:0,status:"countdown",phase_ends_at:new Date(Date.now()+3000).toISOString(),gains:{}});
+    } catch(e) { console.error("Quiz start",e); const el=$("mpErr"); if(el) el.textContent=e.message; }
+    finally { MP.transitioning=false; mpResync(); }
   }
-  async function hostToCountdown(idx) {
-    MP.answeredIds = new Set();
-    const ends = Date.now() + MP.COUNT_MS;
-    await gSet({ status: "countdown", current_index: idx, phase_ends_at: new Date(ends).toISOString(), gains: {} });
-    hostArm(ends, () => hostToQuestion(idx));
-  }
-  async function hostToQuestion(idx) {
-    MP.answeredIds = new Set();
-    const ends = Date.now() + MP.TIMER * 1000;
-    await gSet({ status: "question", current_index: idx, phase_ends_at: new Date(ends).toISOString() });
-    hostArm(ends, () => hostToReveal(idx));
-  }
-  function hostOnAnswer(row) {
-    if (!MP.game || MP.game.status !== "question" || row.question_index !== MP.game.current_index) return;
-    if (!MP.answeredIds) MP.answeredIds = new Set();
-    MP.answeredIds.add(row.player_id);
-    if (MP.players.length && MP.answeredIds.size >= MP.players.length) hostArm(Date.now() + 300, () => hostToReveal(MP.game.current_index));
-  }
-  async function hostToReveal(idx) {
-    if (!MP.game || MP.game.status !== "question" || MP.game.current_index !== idx) return;
-    const q = MP.questions[idx]; if (!q) return;
-    const correct = q.correct ?? QUOTES[q.qIdx]?.[1];
-    const limit = MP.TIMER * 1000;
-    const answers = await mpChecked(MP.sb.from("answers").select().eq("game_pin", MP.pin).eq("question_index", idx));
-    const players = await pList();
-    const scoreById = {}; players.forEach((p) => scoreById[p.player_id] = p.score);
-    const gains = {};
-    for (const a of (answers || [])) {
-      let pts = 0;
-      if (q.options[a.choice_index] === correct) pts = Math.round(1000 * (1 - Math.min(a.ms, limit) / limit));
-      gains[a.player_id] = pts;
-    }
-    for (const pid in gains) if (gains[pid] > 0) {
-      const ns = (scoreById[pid] || 0) + gains[pid]; scoreById[pid] = ns;
-      await MP.sb.from("players").update({ score: ns }).eq("game_pin", MP.pin).eq("player_id", pid);
-    }
-    const board = players.map((p) => ({ id: p.player_id, name: p.name, score: scoreById[p.player_id] || 0 })).sort((a, b) => b.score - a.score || String(a.name).localeCompare(b.name));
-    const ends = Date.now() + MP.REVEAL_MS;
-    await gSet({ status: "reveal", gains, board, phase_ends_at: new Date(ends).toISOString() });
-    hostArm(ends, () => (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish());
-  }
-  async function hostFinish() {
-    if (!MP.game || MP.game.current_index + 1 < MP.game.total) throw new Error("Spelet har frågor kvar");
-    const players = await pList();
-    const board = players.map((p) => ({ id: p.player_id, name: p.name, score: p.score })).sort((a, b) => b.score - a.score || String(a.name).localeCompare(b.name));
-    await gSet({ status: "finished", board, phase_ends_at: null });
-  }
+  function hostOnAnswer() {}
   async function hostPlayAgain() {
-    await MP.sb.from("players").update({ score: 0 }).eq("game_pin", MP.pin);
-    await gSet({ status: "lobby", current_index: -1, questions: [], board: [], gains: {}, phase_ends_at: null });
-  }
-  function hostResume() {
-    if (!MP.game || MP.role !== "host") return;
-    if (MP.game.questions && MP.game.questions.length) MP.questions = MP.game.questions;
-    const idx = MP.game.current_index;
-    const ends = MP.game.phase_ends_at ? new Date(MP.game.phase_ends_at).getTime() : Date.now();
-    if (MP.game.status === "countdown") hostArm(ends, () => hostToQuestion(idx));
-    else if (MP.game.status === "question") hostArm(ends, () => hostToReveal(idx));
-    else if (MP.game.status === "reveal") hostArm(ends, () => (idx + 1 < MP.questions.length) ? hostToCountdown(idx + 1) : hostFinish());
+    try { await mpChecked(MP.sb.rpc("quiz_restart",{p_pin:MP.pin,p_host:MP.me})); await mpResync(); }
+    catch(e) { console.error("Quiz restart",e); alert("Kunde inte starta om: "+e.message); }
   }
 
   /* ---- Klient-rendering ---- */
@@ -1753,7 +1704,7 @@
       '<div class="choices" id="mpChoices"></div><p class="mp-status" id="mpQStatus">' + (q?.kind === "flag" ? "Välj rätt land!" : "Välj rätt svar!") + '</p></div><div id="mpBoard"></div>';
     const box = $("mpChoices");
     opts.forEach((t, i) => { const b = document.createElement("button"); b.className = "choice"; b.textContent = t; b.onclick = () => mpAnswer(i, b); box.appendChild(b); });
-    const total = MP.TIMER * 1000;
+    const total = (g.timer_sec || MP.TIMER) * 1000;
     const ends = g.phase_ends_at ? new Date(g.phase_ends_at).getTime() : Date.now() + total;
     const remain = Math.max(0, ends - Date.now());
     const bar = $("mpTimerBar");
@@ -1767,8 +1718,8 @@
     $("mpChoices").querySelectorAll(".choice").forEach((b) => b.disabled = true);
     btn.classList.add("chosen");
     const st = $("mpQStatus"); if (st) st.textContent = "Du svarade – väntar på facit…";
-    const ms = Math.max(0, Math.round(performance.now() - (MP.qStart || performance.now())));
-    try { await MP.sb.from("answers").upsert({ game_pin: MP.pin, question_index: MP.game.current_index, player_id: MP.me, choice_index: i, ms }, { onConflict: "game_pin,question_index,player_id", ignoreDuplicates: true }); } catch (e) {}
+    const ms = Math.max(0, (MP.game.timer_sec || MP.TIMER)*1000 - Math.max(0,Date.parse(MP.game.phase_ends_at)-Date.now()));
+    try { await mpChecked(MP.sb.from("answers").upsert({ game_pin: MP.pin, question_index: MP.game.current_index, player_id: MP.me, choice_index: i, ms }, { onConflict: "game_pin,question_index,player_id", ignoreDuplicates: true })); } catch (e) { console.error("Quiz answer",e); if(btn.isConnected && MP.game?.status==="question"){ MP.answered=false; MP.myChoice=null; btn.classList.remove("chosen"); $("mpChoices").querySelectorAll(".choice").forEach(b=>b.disabled=false); if(st) st.textContent="Svaret kunde inte sparas – försök igen."; } }
   }
   function mpRenderReveal(g) {
     mpClearCount();
