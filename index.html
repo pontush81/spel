@@ -413,6 +413,7 @@
           <span class="mc-sub" id="songCount"></span>
         </span>
       </button>
+      <button class="menu-card" data-game="hits"><span class="icon">🎤</span><span><span class="mc-title">Svenska hits &amp; dansband</span><span class="mc-sub" id="hitsCount"></span></span></button>
     </div>
     <p class="menu-hint">Tryck på en flagga/citat för att se svaret. Varje omgång visar allt en gång.</p>
   </section>
@@ -842,6 +843,10 @@
       ["Bad boy, bad boy, whatcha gonna do", "Visst har vi glömt", "Granit och morän"],
       ["Här är kullen med alla kondomer", "Visst har vi glömt", "Granit och morän"],
     ];
+  const WINNER_QUOTES = QUOTES.slice();
+  const HIT_QUOTES = [["Vikingarna • L····· G········ Ö···","Leende guldbruna ögon","Dansband","Vikingarna"],["Vikingarna • T··· M··· E··· B··· H·····","Till mitt eget Blue Hawaii","Dansband","Vikingarna"],["Vikingarna • D· G·· B··· L·····","Du gav bara löften","Dansband","Vikingarna"],["Vikingarna • K·· M·· Ä···· N·'N P· A······","Kan man älska nå'n på avstånd","Dansband","Vikingarna"],["Lasse Stefanz • D· S···· L···· Å···","De sista ljuva åren","Dansband","Lasse Stefanz"],["Lasse Stefanz • O· J····","Oh Julie","Dansband","Lasse Stefanz"],["Lasse Stefanz • E· V·· S·· D·","En vän som du","Dansband","Lasse Stefanz"],["Lasse Stefanz • D·· R····· O·· R·····","Det regnar och regnar","Dansband","Lasse Stefanz"],["Sven-Ingvars • F····· F·····","Fröken Fräken","Dansband","Sven-Ingvars"],["Sven-Ingvars • T·· M···· Ö···","Två mörka ögon","Dansband","Sven-Ingvars"],["Sven-Ingvars • B···· O· F··· B·····","Börja om från början","Dansband","Sven-Ingvars"],["Sven-Ingvars • J·· R····· P· F·····","Jag ringer på fredag","Dansband","Sven-Ingvars"],["Sven-Ingvars • S·· I··· N··, S·· K·····","Säg inte nej, säg kanske","Dansband","Sven-Ingvars"],["Streaplers • T··· M·· K···","Till min kära","Dansband","Streaplers"],["Streaplers • Ä·····, Ä····· I···","Älskar, älskar inte","Dansband","Streaplers"],["Streaplers • V·· H·· D· U···· B·····, R··?","Vad har du under blusen, Rut?","Dansband","Streaplers"],["Thorleifs • G··· I··· T····","Gråt inga tårar","Dansband","Thorleifs"],["Thorleifs • K·········","Kurragömma","Dansband","Thorleifs"],["Wizex • T···· O·· E· N···","Tusen och en natt","Dansband","Wizex"],["Wizex • M··· D······","Miss Decibel","Dansband","Wizex"],["Wizex • M········· I····","Mjölnarens Irene","Dansband","Wizex"],["Arvingarna • E·····","Eloise","Dansband","Arvingarna"],["Arvingarna • I D·","I Do","Dansband","Arvingarna"],["Arvingarna • B· D······","Bo Diddley","Dansband","Arvingarna"],["Arvingarna • T····· I··· A··· G· H··","Tänker inte alls gå hem","Dansband","Arvingarna"],["Black Jack • I···· S······ O·· N·","Inget stoppar oss nu","Dansband","Black Jack"],["Drifters • L·· K······· S·· R··","Låt kärleken slå rot","Dansband","Drifters"],["Barbados • K·· H··","Kom hem","Dansband","Barbados"],["Barbados • S· M··","Se mig","Dansband","Barbados"],["Flamingokvintetten • H·· Ä· S····· Å·","Hon är sexton år","Dansband","Flamingokvintetten"],["Flamingokvintetten • D·· N········ B······","Där näckrosen blommar","Dansband","Flamingokvintetten"],["Sten & Stanley • J·· V··· V··· D··, M········","Jag vill vara din, Margareta","Dansband","Sten & Stanley"],["Matz Bladhs • L··· O·· V····","Ljus och värme","Dansband","Matz Bladhs"],["Gyllene Tider • S··········","Sommartider","Pop & rock","Gyllene Tider"],["Gyllene Tider • N·· V· T·· B··· E·","När vi två blir en","Pop & rock","Gyllene Tider"],["Gyllene Tider • F········ P· T··","Flickorna på TV2","Pop & rock","Gyllene Tider"],["Gyllene Tider • K··· A· S···","Kung av sand","Pop & rock","Gyllene Tider"],["Gyllene Tider • G· & F····!","Gå & fiska!","Pop & rock","Gyllene Tider"],["Gyllene Tider • J···, J···, A······","Juni, juli, augusti","Pop & rock","Gyllene Tider"],["Gyllene Tider • D·· Ä· Ö··· N·","Det är över nu","Pop & rock","Gyllene Tider"],["Tomas Ledin • S······· Ä· K···","Sommaren är kort","Pop & rock","Tomas Ledin"],["Tomas Ledin • E· D·· A· M··· H·····","En del av mitt hjärta","Pop & rock","Tomas Ledin"],["Tomas Ledin • J··· N·!","Just nu!","Pop & rock","Tomas Ledin"],["Tomas Ledin • S········ I·······","Sensuella Isabella","Pop & rock","Tomas Ledin"],["Tomas Ledin • V· Ä· P· G···","Vi är på gång","Pop & rock","Tomas Ledin"],["Orup • M······","Magaluf","Pop & rock","Orup"],["Orup • S········","Stockholm","Pop & rock","Orup"],["Orup • R··· H·· M··","Regn hos mig","Pop & rock","Orup"],["Orup • J·· B··· H····· J···· A· V·····","Jag blir hellre jagad av vargar","Pop & rock","Orup"],["Marie Fredriksson • Ä··· D····· K·····","Ännu doftar kärlek","Pop & rock","Marie Fredriksson"],["Marie Fredriksson • S·······","Sparvöga","Pop & rock","Marie Fredriksson"],["Per Gessle • H·· K····· A··· K········ (P· E· O·· S···· G···)","Här kommer alla känslorna (på en och samma gång)","Pop & rock","Per Gessle"],["Per Gessle • P· P······· G···· S···","På promenad genom stan","Pop & rock","Per Gessle"],["Ulf Lundell • Ö···· L·······","Öppna landskap","Pop & rock","Ulf Lundell"],["Ulf Lundell • K·· O·· G····","Kär och galen","Pop & rock","Ulf Lundell"],["Håkan Hellström • K··· I···· S··· F·· M·· G·······","Känn ingen sorg för mig Göteborg","Pop & rock","Håkan Hellström"],["Håkan Hellström • K·· I··· L···!","Kom igen Lena!","Pop & rock","Håkan Hellström"],["Håkan Hellström • V······","Valborg","Pop & rock","Håkan Hellström"],["Kent • U··· D··· A······","Utan dina andetag","Pop & rock","Kent"],["Kent • K······· V·····","Kärleken väntar","Pop & rock","Kent"],["Kent • M···· N·· S···","Musik non stop","Pop & rock","Kent"],["Magnus Uggla • K··· F·· E· D··","Kung för en dag","Pop & rock","Magnus Uggla"],["Magnus Uggla • J·· M·· I···","Jag mår illa","Pop & rock","Magnus Uggla"],["Magnus Uggla • V······ P· S···","Varning på stan","Pop & rock","Magnus Uggla"],["Magnus Uggla • F··· G·····","Fula gubbar","Pop & rock","Magnus Uggla"],["Eva Dahlgren • Ä····· I R·····","Ängeln i rummet","Pop & rock","Eva Dahlgren"],["Eva Dahlgren • V·· T····· S·········","Vem tänder stjärnorna","Pop & rock","Eva Dahlgren"],["Lisa Nilsson • H····· R··· H·····","Himlen runt hörnet","Pop & rock","Lisa Nilsson"],["Lisa Nilsson • V···· G··· J·· S·· D··","Varje gång jag ser dig","Pop & rock","Lisa Nilsson"],["Mauro Scocco • S····","Sarah","Pop & rock","Mauro Scocco"],["Mauro Scocco • T··· D·· E······","Till dom ensamma","Pop & rock","Mauro Scocco"],["Ratata • J·····","Jackie","Pop & rock","Ratata"],["Jakob Hellman • V··· V·····","Vara vänner","Pop & rock","Jakob Hellman"],["Jakob Hellman • H·· H·· E·· S···","Hon har ett sätt","Pop & rock","Jakob Hellman"],["Timbuktu • A··· V··· T··· H······· M·· I···· V··· D·","Alla vill till himmelen men ingen vill dö","Pop & rock","Timbuktu"],["Markoolio • M··· M··","Mera mål","Pop & rock","Markoolio"],["Markoolio • V· D··· T··· F······","Vi drar till fjällen","Pop & rock","Markoolio"],["Carola • F·······","Främling","Schlager","Carola"],["Carola • F····· A· E· S········","Fångad av en stormvind","Schlager","Carola"],["Carola • E······","Evighet","Schlager","Carola"],["Carola • T···· T····· O· M··","Tommy tycker om mig","Schlager","Carola"],["Lena Philipsson • D·· G·· O··","Det gör ont","Schlager","Lena Philipsson"],["Lena Philipsson • D···· I N···","Dansa i neon","Schlager","Lena Philipsson"],["Lena Philipsson • K······· Ä· E···","Kärleken är evig","Schlager","Lena Philipsson"],["Charlotte Perrelli • H···","Hero","Schlager","Charlotte Perrelli"],["Herreys • D····-L·· D····-L··","Diggi-loo diggi-ley","Schlager","Herreys"],["ABBA • W·······","Waterloo","Schlager","ABBA"],["ABBA • D······ Q····","Dancing Queen","Schlager","ABBA"],["ABBA • M···· M··","Mamma Mia","Schlager","ABBA"],["ABBA • T·· W····· T···· I· A··","The Winner Takes It All","Schlager","ABBA"],["ABBA • F·······","Fernando","Schlager","ABBA"],["ABBA • T··· A C····· O· M·","Take a Chance on Me","Schlager","ABBA"],["Kikki Danielsson • B·· V··········","Bra vibrationer","Schlager","Kikki Danielsson"],["Kikki Danielsson • P····· C······","Papaya Coconut","Schlager","Kikki Danielsson"],["Chips • D·· E···· D··","Dag efter dag","Schlager","Chips"],["Jan Johansen • S· P· M··","Se på mig","Schlager","Jan Johansen"],["Roger Pontare • N·· V······· V····· M··· N···","När vindarna viskar mitt namn","Schlager","Roger Pontare"],["Martin Stenmarck • L·· V····","Las Vegas","Schlager","Martin Stenmarck"],["Måns Zelmerlöw • H·····","Heroes","Schlager","Måns Zelmerlöw"],["Loreen • E·······","Euphoria","Schlager","Loreen"],["Loreen • T·····","Tattoo","Schlager","Loreen"],["Sanna Nielsen • U···","Undo","Schlager","Sanna Nielsen"],["Eric Saade • P······","Popular","Schlager","Eric Saade"],["The Ark • T·· W······· K···","The Worrying Kind","Schlager","The Ark"],["Friends • L····· T··· D··· H·····","Lyssna till ditt hjärta","Schlager","Friends"],["Afro-dite • N···· L·· I· G·","Never Let It Go","Schlager","Afro-dite"],["Nanne Grönvall • H··· O· M··","Håll om mig","Schlager","Nanne Grönvall"],["One More Time • D·· V····","Den vilda","Schlager","One More Time"],["Linda Bengtzing • J·· L····· S· B··","Jag ljuger så bra","Schlager","Linda Bengtzing"],["Björn Skifs • M···········","Michelangelo","Schlager","Björn Skifs"],["Björn Skifs • D·· B··· A····· V···· F····· N·····","Det blir alltid värre framåt natten","Schlager","Björn Skifs"],["Björn Skifs • H····· O· A F······","Hooked on a Feeling","Schlager","Björn Skifs"],["Ted Gärdestad • S··, V··· O·· V·····","Sol, vind och vatten","Visor & allsång","Ted Gärdestad"],["Ted Gärdestad • J·· V··· H· E· E··· M···","Jag vill ha en egen måne","Visor & allsång","Ted Gärdestad"],["Ted Gärdestad • S·······","Satellit","Visor & allsång","Ted Gärdestad"],["Ted Gärdestad • F·· K········ S····","För kärlekens skull","Visor & allsång","Ted Gärdestad"],["Ted Gärdestad • H····· Ä· O········ B··","Himlen är oskyldigt blå","Visor & allsång","Ted Gärdestad"],["Ted Gärdestad • O·, V····· H····· D··","Oh, vilken härlig dag","Visor & allsång","Ted Gärdestad"],["Cornelis Vreeswijk • S······ G·· M·· T······ S···","Somliga går med trasiga skor","Visor & allsång","Cornelis Vreeswijk"],["Cornelis Vreeswijk • B······· O· H··· F······ Å···· O·· D·· S··· F····· C······ L···","Balladen om herr Fredrik Åkare och den söta fröken Cecilia Lind","Visor & allsång","Cornelis Vreeswijk"],["Cornelis Vreeswijk • T········ K·····","Turistens klagan","Visor & allsång","Cornelis Vreeswijk"],["Cornelis Vreeswijk • B··· F··· K·······","Brev från kolonien","Visor & allsång","Cornelis Vreeswijk"],["Robert Broberg • B·····","Båtlåt","Visor & allsång","Robert Broberg"],["Robert Broberg • V·····","Vatten","Visor & allsång","Robert Broberg"],["Robert Broberg • C·····","Carola","Visor & allsång","Robert Broberg"],["Lill Lindfors • D· Ä· D·· E···","Du är den ende","Visor & allsång","Lill Lindfors"],["Lill Lindfors • M···· S·· B····· U··· G·····","Musik ska byggas utav glädje","Visor & allsång","Lill Lindfors"],["Monica Zetterlund • S···· V· G· G···· S···","Sakta vi gå genom stan","Visor & allsång","Monica Zetterlund"],["Evert Taube • S· S········ V·· A····· H····","Så skimrande var aldrig havet","Visor & allsång","Evert Taube"],["Evert Taube • Ä········","Änglamark","Visor & allsång","Evert Taube"],["Evert Taube • S······ V···","Sjösala vals","Visor & allsång","Evert Taube"],["Evert Taube • F······ O·· C·········","Fritiof och Carmencita","Visor & allsång","Evert Taube"],["Povel Ramel • T· A· D·· S·····","Ta av dig skorna","Visor & allsång","Povel Ramel"],["Povel Ramel • F·· J·· K·· I··· F· U·· M·· K·······","Far jag kan inte få upp min kokosnöt","Visor & allsång","Povel Ramel"],["Lill-Babs • Ä· D· K·· I M·· Ä···, K···-G····?","Är du kär i mej ännu, Klas-Göran?","Visor & allsång","Lill-Babs"],["Siw Malmkvist • M···· Ä· L·· S·· M····","Mamma är lik sin mamma","Visor & allsång","Siw Malmkvist"],["Siw Malmkvist • T···· S·····","Tunna skivor","Visor & allsång","Siw Malmkvist"],["Owe Thörnqvist • V··· K··· B·····","Varm korv boogie","Visor & allsång","Owe Thörnqvist"],["Owe Thörnqvist • D····","Dagny","Visor & allsång","Owe Thörnqvist"],["Hootenanny Singers • G········","Gabrielle","Visor & allsång","Hootenanny Singers"],["Roxette • I· M··· H··· B··· L···","It Must Have Been Love","Pop & rock","Roxette"],["Roxette • T·· L···","The Look","Pop & rock","Roxette"],["Roxette • L····· T· Y··· H····","Listen to Your Heart","Pop & rock","Roxette"],["Roxette • J······","Joyride","Pop & rock","Roxette"],["Europe • T·· F···· C········","The Final Countdown","Pop & rock","Europe"],["Ace of Base • A·· T··· S·· W····","All That She Wants","Pop & rock","Ace of Base"],["Ace of Base • T·· S···","The Sign","Pop & rock","Ace of Base"],["Avicii • W··· M· U·","Wake Me Up","Pop & rock","Avicii"],["Avicii • L·····","Levels","Pop & rock","Avicii"],["Robyn • D······ O· M· O··","Dancing On My Own","Pop & rock","Robyn"],["Robyn • S··· M· L···","Show Me Love","Pop & rock","Robyn"],["Veronica Maggio • J·· K·····","Jag kommer","Pop & rock","Veronica Maggio"],["Veronica Maggio • S······ T···","Sergels torg","Pop & rock","Veronica Maggio"],["Darin • T· M·· T·······","Ta mig tillbaka","Pop & rock","Darin"],["Miss Li • K··········","Komplicerad","Pop & rock","Miss Li"],["Molly Sandén • D·· B···· K····· I··· H··· Ä·","Det bästa kanske inte hänt än","Pop & rock","Molly Sandén"],["Daniel Adams-Ray • G····· I L····","Gubben i lådan","Pop & rock","Daniel Adams-Ray"],["Oskar Linnros • F··· O·· M·· D·","Från och med du","Pop & rock","Oskar Linnros"],["Lotta Engberg • F··· B··· & E· C··· C···","Fyra Bugg & en Coca Cola","Dansband","Lotta Engberg"],["Scotts • O· I···","Om igen","Dansband","Scotts"],["Casanovas • S· K····· K········ T·······","Så kommer känslorna tillbaka","Dansband","Casanovas"],["Gyllene Tider • L····· A· E·· A···· H·····","Ljudet av ett annat hjärta","Pop & rock","Gyllene Tider"]];
+  const HIT_CATEGORIES = [...new Set(HIT_QUOTES.map(q=>q[2]))];
+  QUOTES.push(...HIT_QUOTES);
   const SONG_ALBUMS = [
       "Dans med svåra steg",
       "Rusningstrafik",
@@ -891,13 +896,15 @@
       faceHTML: (it) => `<div class="face-quote">${it[0]}</div>`,
       ansTitle: (it) => it[1],
       ansSub: (it) => it[2] ? `Album: <b>${it[2]}</b>` : "",
-      base: QUOTES,
+      base: WINNER_QUOTES,
       multiSelect: true,
       albums: SONG_ALBUMS,
       footer: () => 'Textrader hämtade från everhill.se/winnerback — välj album ovan.'
     }
   };
 
+  MODES.hits = {...MODES.song, title:"Svenska hits & dansband", base:HIT_QUOTES, albums:HIT_CATEGORIES, hint:"Tryck för att se låttiteln", nextLabel:"Nästa låt →", ansSub:it=>`Artist: <b>${it[3]}</b>`, footer:()=>"Gissa låttiteln från artist och maskerad titel."};
+  let hubKey = "song";
   let M = null;
   let activeRegion = "Alla";
   let selectedAlbums = new Set();
@@ -918,7 +925,9 @@
   let streak = 0, roundBestStreak = 0;
   let advancing = false;                          // spärr mot dubbel-hopp vid auto-advance
   let poolTitles = [];                            // titlar i aktuell pool (för distraktorer)
-  const ALL_TITLES = [...new Set(QUOTES.map((q) => q[1]))];
+  const ALL_TITLES = [...new Set(WINNER_QUOTES.map((q) => q[1]))];
+  const HIT_TITLES = HIT_QUOTES.map(q=>q[1]);
+  const recordKey = k => M === MODES.hits ? "hits_"+k : "wq_"+k;
   const isChoice = () => M && M.mode === "song" && songMode === "choice";
 
   function shuffle(arr) {
@@ -998,7 +1007,7 @@
   }
 
   function albumHint(it) {
-    return it[2] ? `Ledtråd: albumet ${it[2]}` : "Ledtråd saknas";
+    return it[3] ? `Kategori: ${it[2]}` : it[2] ? `Ledtråd: albumet ${it[2]}` : "Ledtråd saknas";
   }
 
   // Vilken text ledtrådsraden ska visa för aktuellt kort
@@ -1015,7 +1024,7 @@
     const correct = current[1];
     let others = shuffle(poolTitles.filter((t) => t !== correct)).slice(0, 3);
     if (others.length < 3) {                       // fyll på från alla låtar om poolen är liten
-      const extra = shuffle(ALL_TITLES.filter((t) => t !== correct && !others.includes(t)));
+      const extra = shuffle((M === MODES.hits ? HIT_TITLES : ALL_TITLES).filter((t) => t !== correct && !others.includes(t)));
       others = others.concat(extra.slice(0, 3 - others.length));
     }
     const opts = shuffle([correct, ...others]);
@@ -1041,7 +1050,7 @@
     });
     // visa album under och låt spelaren gå vidare själv
     $("ansTitle").textContent = current[1];
-    $("ansSub").innerHTML = current[2] ? `Album: <b>${current[2]}</b>` : "";
+    $("ansSub").innerHTML = M.ansSub(current);
     $("answer").classList.add("show");
     $("hint").textContent = correct ? "Rätt! Tryck för nästa citat" : "Fel – tryck för nästa citat";
     $("faceBtn").style.pointerEvents = "";   // kortet blir klickbart för att gå vidare
@@ -1065,7 +1074,7 @@
       stats.right++; streak++;
       if (streak > roundBestStreak) roundBestStreak = streak;
       // spara rekordet löpande (annars når man aldrig slutet på 370 kort)
-      if (roundBestStreak > LS.num("wq_beststreak")) LS.set("wq_beststreak", roundBestStreak);
+      if (roundBestStreak > LS.num(recordKey("beststreak"))) LS.set(recordKey("beststreak"), roundBestStreak);
     } else {
       stats.wrong++; streak = 0;
     }
@@ -1077,7 +1086,7 @@
     const bar = $("streakBar");
     if (!M || M.mode !== "song") { bar.classList.add("hidden"); return; }
     bar.classList.remove("hidden");
-    const best = LS.num("wq_beststreak");
+    const best = LS.num(recordKey("beststreak"));
     bar.innerHTML = `🔥 Svit <b>${streak}</b> · Rekord <b>${Math.max(best, roundBestStreak)}</b>`;
   }
 
@@ -1101,10 +1110,10 @@
     let sub = `Du fick <b>${stats.right}</b> rätt av <b>${answeredCount}</b>`;
 
     if (M.mode === "song" && answeredCount > 0) {
-      const prevBest = LS.num("wq_best"), prevStreak = LS.num("wq_beststreak");
+      const prevBest = LS.num(recordKey("best")), prevStreak = LS.num(recordKey("beststreak"));
       const isRecord = stats.right > prevBest;
-      if (stats.right > prevBest) LS.set("wq_best", stats.right);
-      if (roundBestStreak > prevStreak) LS.set("wq_beststreak", roundBestStreak);
+      if (stats.right > prevBest) LS.set(recordKey("best"), stats.right);
+      if (roundBestStreak > prevStreak) LS.set(recordKey("beststreak"), roundBestStreak);
       sub += `<br>Längsta svit: <b>${roundBestStreak}</b>`;
       sub += isRecord ? `<br>🏆 Nytt rekord!` : `<br>Rekord: <b>${Math.max(prevBest, stats.right)}</b> rätt`;
       $("btnShare").classList.remove("hidden");
@@ -1124,10 +1133,10 @@
     const lag = songMode === "choice" ? "Flerval" : "Gissa själv";
     const svar = difficulty === "latt" ? "Lätt" : "Svår";
     const albums = M.albums.filter((a) => selectedAlbums.has(a));
-    const albumRad = albums.length === M.albums.length
-      ? "Alla album" : `${albums.length} album`;
+    const unit = M === MODES.hits ? "kategorier" : "album";
+    const albumRad = albums.length === M.albums.length ? `Alla ${unit}` : `${albums.length} ${unit}`;
     const text =
-      `🎵 Gissa Winnerbäck-låten\n` +
+      `🎵 ${M.title}\n` +
       `${stats.right}/${answered} rätt · längsta svit ${roundBestStreak}\n` +
       `${lag}, ${svar} · ${albumRad}\n` +
       `pontush81.github.io/spel`;
@@ -1167,7 +1176,8 @@
     // Hopfällbar rad — visar sammanfattning, öppnar panelen vid tryck
     const head = document.createElement("button");
     head.className = "album-toggle";
-    const label = allOn ? "Alla album" : `${nSel} av ${albums.length} album`;
+    const unit = M === MODES.hits ? "kategorier" : "album";
+    const label = allOn ? `Alla ${unit}` : `${nSel} av ${albums.length} ${unit}`;
     head.innerHTML = `<span>🎚️ ${label} · ${nSongs} låtar</span>`
       + `<span class="chev">${albumsOpen ? "▲" : "▼"}</span>`;
     head.onclick = () => { albumsOpen = !albumsOpen; renderRegions(); };
@@ -1255,7 +1265,7 @@
     activeRegion = "Alla";
     albumsOpen = false;
     if (M.multiSelect) selectedAlbums = new Set(M.albums);
-    root.setAttribute("data-mode", key === "song" ? "song" : "flag");
+    root.setAttribute("data-mode", key === "flag" ? "flag" : "song");
     $("gameTitle").textContent = M.title;
     $("gameFooter").innerHTML = M.footer();
     renderRegions();
@@ -1275,12 +1285,14 @@
   /* ---- Kopplingar ---- */
   document.querySelectorAll(".menu-card").forEach((btn) =>
     btn.addEventListener("click", () => {
-      if (btn.dataset.game === "song") openSongHub();
+      if (["song","hits"].includes(btn.dataset.game)) openSongHub(btn.dataset.game);
       else openGame(btn.dataset.game);
     }));
 
-  function openSongHub() {
-    const songs = new Set(QUOTES.map((q) => q[1])).size;
+  function openSongHub(key = "song") {
+    hubKey = key;
+    $("songHub").querySelector(".game-title").textContent = MODES[key].title;
+    const songs = new Set(MODES[key].base.map(q=>q[1])).size;
     $("hubSoloSub").textContent = songs + " låtar";
     $("menu").classList.add("hidden");
     $("songHub").classList.remove("hidden");
@@ -1290,7 +1302,7 @@
     $("menu").classList.remove("hidden");
     updateMenuCounts();
   });
-  $("hubSolo").addEventListener("click", () => { $("songHub").classList.add("hidden"); openGame("song"); });
+  $("hubSolo").addEventListener("click", () => { $("songHub").classList.add("hidden"); openGame(hubKey); });
   $("hubMp").addEventListener("click", () => openMultiplayer());
   $("btnBack").addEventListener("click", backToMenu);
   $("faceBtn").addEventListener("click", () => {
@@ -1330,8 +1342,9 @@
   });
 
   function updateMenuCounts() {
-    const songs = new Set(QUOTES.map((q) => q[1])).size;
+    const songs = new Set(WINNER_QUOTES.map((q) => q[1])).size;
     const rek = LS.num("wq_beststreak");
+    $("hitsCount").textContent = HIT_QUOTES.length+" låtar · "+HIT_CATEGORIES.length+" kategorier";
     $("flagCount").textContent = `${COUNTRIES.length} länder · välj världsdel`;
     $("songCount").textContent = `${songs} låtar · ${SONG_ALBUMS.length} album` + (rek > 0 ? ` · längsta svit ${rek}` : "");
   }
@@ -1442,10 +1455,10 @@
       '<div class="mp-field"><label>Ditt namn</label><input class="mp-input" id="mpNick" maxlength="16" placeholder="Smeknamn" value="' + mpEsc(MP.nick) + '"></div>' +
       '<div class="mp-field"><label>Antal frågor</label><div class="mp-seg" id="mpQCount">' +
         '<button data-n="5">5</button><button data-n="10" class="on">10</button><button data-n="15">15</button></div></div>' +
-      '<details class="mp-adv"><summary>Album&nbsp; <b id="mpAlbumSummary"></b> <span class="mp-advhint">tryck för att begränsa (valfritt)</span></summary>' +
+      '<details class="mp-adv"><summary>' + (hubKey === "hits" ? "Kategorier" : "Album") + '&nbsp; <b id="mpAlbumSummary"></b> <span class="mp-advhint">tryck för att begränsa (valfritt)</span></summary>' +
         '<div class="mp-seg"><button type="button" id="mpAllOn">Alla</button><button type="button" id="mpAllOff">Inga</button></div>' +
         '<div class="mp-albums" id="mpAlbums">' +
-          SONG_ALBUMS.map((a) => '<label><input type="checkbox" value="' + mpEsc(a) + '" checked> ' + mpEsc(a) + '</label>').join("") +
+          MODES[hubKey].albums.map((a) => '<label><input type="checkbox" value="' + mpEsc(a) + '" checked> ' + mpEsc(a) + '</label>').join("") +
         '</div></details>' +
       '<button class="action btn-next" id="mpGo">Skapa spel →</button><p class="mp-status" id="mpErr"></p>';
     let qcount = 10;
@@ -1454,7 +1467,7 @@
       b.classList.add("on"); qcount = parseInt(b.dataset.n, 10);
     });
     const updAlbums = () => {
-      const total = SONG_ALBUMS.length;
+      const total = MODES[hubKey].albums.length;
       const n = $("mpAlbums").querySelectorAll("input:checked").length;
       $("mpAlbumSummary").textContent = n === total ? "alla " + total : n + " av " + total;
     };
@@ -1467,7 +1480,7 @@
       const sel = [...$("mpAlbums").querySelectorAll("input:checked")].map((c) => c.value);
       if (sel.length === 0) { $("mpErr").textContent = "Välj minst ett album."; return; }
       MP.nick = nick; LS.set("wq_nick", nick);
-      MP.settings = { albums: new Set(sel), num: qcount };
+      MP.settings = { albums: new Set(sel), num: qcount, hits: hubKey === "hits" };
       mpConnect(mpNewPin(), "host");
     };
   }
@@ -1589,7 +1602,7 @@
       const correct = QUOTES[qIdx][1];
       let others = shuffle(poolTitles.filter((t) => t !== correct)).slice(0, 3);
       if (others.length < 3) {
-        const extra = shuffle(ALL_TITLES.filter((t) => t !== correct && !others.includes(t)));
+        const extra = shuffle((MP.settings.hits ? HIT_TITLES : ALL_TITLES).filter((t) => t !== correct && !others.includes(t)));
         others = others.concat(extra.slice(0, 3 - others.length));
       }
       return { qIdx, options: shuffle([correct, ...others]) };
